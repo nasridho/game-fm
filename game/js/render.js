@@ -64,6 +64,9 @@
       this.MY = margin.y;
       this.VW = match.W + this.MX * 2;
       this.VH = match.H + this.MY * 2;
+      this.rot = 0; this.cosR = 1; this.sinR = 0;
+      this.SW = this.VW; this.SH = this.VH;
+      this.scale = 1; this.dpr = 1;
       this.particles = [];
       this.rings = [];
       this.ripples = [];
@@ -77,20 +80,60 @@
       this.buildBackground();
     }
 
+    // Area tegak (HP portrait): lapangan diputar 90° agar gawang di atas dan bawah.
+    // Koordinat engine tetap horizontal; hanya tampilan dan input yang diputar.
+    // Tim yang dimainkan manusia selalu menyerang ke atas.
     resize(maxW, maxH) {
-      const s = Math.max(0.1, Math.min(maxW / this.VW, maxH / this.VH));
+      const { VW, VH } = this;
+      const fitL = Math.min(maxW / VW, maxH / VH);
+      const fitP = Math.min(maxW / VH, maxH / VW);
+      const vertical = maxH > maxW && fitP >= fitL;
+      const teams = this.m.teams || [];
+      const upTeam = teams[1] && teams[1].human && !(teams[0] && teams[0].human) ? 1 : 0;
+      this.rot = vertical ? (upTeam === 0 ? -Math.PI / 2 : Math.PI / 2) : 0;
+      this.cosR = Math.cos(this.rot); this.sinR = Math.sin(this.rot);
+      this.SW = vertical ? VH : VW; // ukuran layar dalam satuan dunia
+      this.SH = vertical ? VW : VH;
+      const s = Math.max(0.1, vertical ? fitP : fitL);
       this.scale = s;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.cv.style.width = Math.floor(this.VW * s) + 'px';
-      this.cv.style.height = Math.floor(this.VH * s) + 'px';
-      this.cv.width = Math.floor(this.VW * s * dpr);
-      this.cv.height = Math.floor(this.VH * s * dpr);
+      this.cv.style.width = Math.floor(this.SW * s) + 'px';
+      this.cv.style.height = Math.floor(this.SH * s) + 'px';
+      this.cv.width = Math.floor(this.SW * s * dpr);
+      this.cv.height = Math.floor(this.SH * s * dpr);
       this.dpr = dpr;
+    }
+
+    // Transformasi dasar: koordinat tampilan horizontal (0..VW, 0..VH) ke piksel kanvas
+    baseTransform(g) {
+      const k = this.scale * this.dpr;
+      if (this.rot < 0) g.setTransform(0, -k, k, 0, 0, k * this.VW);
+      else if (this.rot > 0) g.setTransform(0, k, -k, 0, k * this.VH, 0);
+      else g.setTransform(k, 0, 0, k, 0, 0);
+    }
+
+    // Ubah offset arah layar (kanan, bawah) menjadi offset di koordinat dunia
+    so(dx, dy) {
+      const c = this.cosR, s = this.sinR;
+      return [dx * c + dy * s, -dx * s + dy * c];
+    }
+
+    // Gambar sesuatu di titik dunia (x, y) dengan orientasi tegak terhadap layar
+    upright(g, x, y, fn) {
+      g.save();
+      g.translate(x, y);
+      if (this.rot) g.rotate(-this.rot);
+      fn();
+      g.restore();
     }
 
     toWorld(clientX, clientY) {
       const r = this.cv.getBoundingClientRect();
-      return { x: (clientX - r.left) / this.scale - this.MX, y: (clientY - r.top) / this.scale - this.MY };
+      const X = (clientX - r.left) / this.scale, Y = (clientY - r.top) / this.scale;
+      let vx = X, vy = Y;
+      if (this.rot < 0) { vx = this.VW - Y; vy = X; }
+      else if (this.rot > 0) { vx = Y; vy = this.VH - X; }
+      return { x: vx - this.MX, y: vy - this.MY };
     }
 
     // ---------- Latar statis ----------
@@ -231,6 +274,7 @@
       const s = r * 1.32;
       g.save();
       g.translate(x, y);
+      if (this.rot) g.rotate(-this.rot);
       if (opts.role) {
         g.strokeStyle = TJ.ROLE_COLORS[opts.role];
         g.lineWidth = 2.5;
@@ -268,7 +312,7 @@
       const g = this.ctx, m = this.m;
       const BR = TJ.PITCH.BR;
       this.t += dt;
-      g.setTransform(this.scale * this.dpr, 0, 0, this.scale * this.dpr, 0, 0);
+      this.baseTransform(g);
       let sx = 0, sy = 0;
       if (this.shake > 0) {
         sx = (Math.random() - 0.5) * 8 * this.shake;
@@ -312,17 +356,21 @@
         const fire = c.meter >= 5;
         this.jersey(g, c.x, c.y, c.r, c1, c2, String(c.num), c.tilt * 0.35 + bump, { glow: fire ? '#F0923B' : null, role: ui.roleRings ? c.slot.role : null });
         if (c.meter > 0 && !fire) {
-          for (let i = 0; i < 5; i++) {
-            g.fillStyle = i < c.meter ? '#F0A23B' : 'rgba(0,0,0,.35)';
-            g.fillRect(c.x - 12 + i * 5, c.y + c.r + 10, 4, 2.5);
-          }
+          this.upright(g, c.x, c.y, () => {
+            for (let i = 0; i < 5; i++) {
+              g.fillStyle = i < c.meter ? '#F0A23B' : 'rgba(0,0,0,.35)';
+              g.fillRect(-12 + i * 5, c.r + 10, 4, 2.5);
+            }
+          });
         } else if (fire) {
           // penanda POWER STRIKE: lingkaran oranye dengan petir
-          const fx = c.x + c.r * 0.95, fy = c.y - c.r * 0.95;
-          g.fillStyle = '#F0923B';
-          g.beginPath(); g.arc(fx, fy, 7, 0, Math.PI * 2); g.fill();
-          g.fillStyle = '#FFFFFF';
-          g.beginPath(); g.moveTo(fx + 1, fy - 5); g.lineTo(fx - 3, fy + 1); g.lineTo(fx, fy + 1); g.lineTo(fx - 1, fy + 5); g.lineTo(fx + 3, fy - 1); g.lineTo(fx, fy - 1); g.closePath(); g.fill();
+          this.upright(g, c.x, c.y, () => {
+            const fx = c.r * 0.95, fy = -c.r * 0.95;
+            g.fillStyle = '#F0923B';
+            g.beginPath(); g.arc(fx, fy, 7, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#FFFFFF';
+            g.beginPath(); g.moveTo(fx + 1, fy - 5); g.lineTo(fx - 3, fy + 1); g.lineTo(fx, fy + 1); g.lineTo(fx - 1, fy + 5); g.lineTo(fx + 3, fy - 1); g.lineTo(fx, fy - 1); g.closePath(); g.fill();
+          });
         }
       }
 
@@ -336,9 +384,11 @@
       this.drawBall(g, m.ball, BR);
       if (it && it.type === 'traffic' && it.vx != null) this.drawVehicle(g, it);
 
+      // gravitasi partikel mengikuti arah "bawah" layar
+      const gdir = this.so(0, 1);
       this.particles = this.particles.filter((p) => {
         p.life -= dt * 2;
-        if (p.g) p.vy += p.g;
+        if (p.g) { p.vx += p.g * gdir[0]; p.vy += p.g * gdir[1]; }
         p.x += p.vx; p.y += p.vy;
         g.globalAlpha = Math.max(0, Math.min(1, p.life));
         g.fillStyle = p.color || 'rgba(255,255,255,.6)';
@@ -355,12 +405,15 @@
     // Bola kulit biasa, atau bola plastik di jenjang antar RT (bisa kempes)
     drawBall(g, b, BR) {
       const z = b.z || 0, flat = b.flat || 0;
-      g.fillStyle = 'rgba(0,0,0,.32)';
-      g.beginPath(); g.ellipse(b.x + 2 + z * 0.15, b.y + 3 + z * 0.25, BR * (1 - z / 250) * (1 + flat * 0.4), BR * 0.7 * (1 - z / 250), 0, 0, Math.PI * 2); g.fill();
-      const by = b.y - z * 0.6 + flat * 2, bs = BR * (1 + z / 110);
-      const rot = (b.x + b.y) * 0.05;
+      // bayangan dan ketinggian bola dihitung dalam arah layar agar tetap benar saat lapangan diputar
       g.save();
-      g.translate(b.x, by);
+      g.translate(b.x, b.y);
+      if (this.rot) g.rotate(-this.rot);
+      g.fillStyle = 'rgba(0,0,0,.32)';
+      g.beginPath(); g.ellipse(2 + z * 0.15, 3 + z * 0.25, BR * (1 - z / 250) * (1 + flat * 0.4), BR * 0.7 * (1 - z / 250), 0, 0, Math.PI * 2); g.fill();
+      const bs = BR * (1 + z / 110);
+      const rot = (b.x + b.y) * 0.05;
+      g.translate(0, -z * 0.6 + flat * 2);
       if (flat) g.scale(1 + flat * 0.4, 1 - flat * 0.5);
       if (this.m.gimmick === 'kempes') {
         g.fillStyle = flat ? '#CFA42A' : '#F2C230';
@@ -437,15 +490,18 @@
 
     drawRain(g, dt) {
       if (this.rainVis < 0.01) { this.drops.length = 0; return; }
+      // hujan digambar di koordinat layar (tanpa rotasi) agar selalu jatuh ke bawah
+      const k = this.scale * this.dpr, SW = this.SW, SH = this.SH;
+      g.setTransform(k, 0, 0, k, 0, 0);
       const want = Math.round(140 * this.rainVis);
-      while (this.drops.length < want) this.drops.push({ x: Math.random() * (this.VW + 80), y: Math.random() * this.VH, v: 0.8 + Math.random() * 0.5, l: 10 + Math.random() * 10 });
+      while (this.drops.length < want) this.drops.push({ x: Math.random() * (SW + 80), y: Math.random() * SH, v: 0.8 + Math.random() * 0.5, l: 10 + Math.random() * 10 });
       if (this.drops.length > want) this.drops.length = want;
       g.strokeStyle = `rgba(205,218,235,${0.4 * this.rainVis})`;
       g.lineWidth = 1.2;
       g.beginPath();
       for (const d of this.drops) {
         d.y += dt * 620 * d.v; d.x -= dt * 140 * d.v;
-        if (d.y > this.VH + 20) { d.y = -20; d.x = Math.random() * (this.VW + 80); }
+        if (d.y > SH + 20) { d.y = -20; d.x = Math.random() * (SW + 80); }
         g.moveTo(d.x, d.y); g.lineTo(d.x + d.l * 0.22, d.y - d.l);
       }
       g.stroke();
@@ -548,15 +604,17 @@
       // label kekuatan
       const label = strike ? 'POWER' : Math.round(a.power * 100) + '%';
       const lx = ex + Math.cos(a.angle) * 32, ly = ey + Math.sin(a.angle) * 32;
-      g.font = '700 13px "Barlow Condensed", Arial, sans-serif';
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      const tw = g.measureText(label).width + 14;
-      g.fillStyle = strike ? '#F0923B' : '#FFFFFF';
-      g.beginPath();
-      if (g.roundRect) g.roundRect(lx - tw / 2, ly - 11, tw, 22, 11); else g.rect(lx - tw / 2, ly - 11, tw, 22);
-      g.fill();
-      g.fillStyle = '#141414';
-      g.fillText(label, lx, ly + 0.5);
+      this.upright(g, lx, ly, () => {
+        g.font = '700 13px "Barlow Condensed", Arial, sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        const tw = g.measureText(label).width + 14;
+        g.fillStyle = strike ? '#F0923B' : '#FFFFFF';
+        g.beginPath();
+        if (g.roundRect) g.roundRect(-tw / 2, -11, tw, 22, 11); else g.rect(-tw / 2, -11, tw, 22);
+        g.fill();
+        g.fillStyle = '#141414';
+        g.fillText(label, 0, 0.5);
+      });
       if (ui.assist !== 'mati') {
         const key = a.angle.toFixed(3) + '|' + a.power.toFixed(3) + '|' + ui.lob;
         if (!this.previewCache || this.previewCache.key !== key) {
@@ -564,10 +622,11 @@
         }
         const pv = this.previewCache.pv;
         const lim = ui.assist === 'penuh' ? pv.path.length : Math.min(pv.path.length, 38);
+        const up = this.so(0, -0.6);
         for (let i = 2; i < lim; i += 3) {
           const p = pv.path[i];
           g.fillStyle = p.air ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.55)';
-          g.beginPath(); g.arc(p.x, p.y - p.z * 0.6, p.air ? 2.4 : 1.9, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(p.x + p.z * up[0], p.y + p.z * up[1], p.air ? 2.4 : 1.9, 0, Math.PI * 2); g.fill();
         }
         const ringAt = pv.landing || (ui.assist === 'penuh' ? pv.end : null);
         if (ringAt) {
