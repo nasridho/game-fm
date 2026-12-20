@@ -28,6 +28,7 @@ Run `npx expo-doctor` and `npm run build:web` before declaring any task done.
 - Proyek ini **tidak** memakai Expo Router. Game-nya HTML/CSS/JS biasa di `game/`. `App.js` + `src/GameView.js` (WebView, Android/iOS) dan `src/GameView.web.js` (iframe, web) memuatnya.
 - `src/game-html.js` dibuat oleh `scripts/build-game.mjs` (`npm run game`, juga lewat `postinstall`). Jangan edit langsung: ubah file di `game/`, lalu jalankan `npm run game`.
 - Jembatan game ke aplikasi: `window.TJ_back()` (tombol Back Android) dan `window.ReactNativeWebView.postMessage({type:'chrome', top, bottom, bar})` di `game/js/ui.js`.
+- Produksi (VPS): pm2 menjalankan `scripts/serve.mjs` lewat `ecosystem.config.js`; saat start/restart ia build ulang otomatis bila kode berubah (hash di `.tj-build.json`). nginx di `deploy/nginx/`. Panduan: `deploy/README.md`.
 - Pengecekan sebelum selesai: `npx expo-doctor` dan `npm run build:web` (proyek ini JavaScript, tanpa TypeScript atau linter).
 
 ## Building with EAS

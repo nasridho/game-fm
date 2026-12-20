@@ -21,6 +21,8 @@ npm start            # server pengembangan; pindai QR dengan aplikasi Expo Go di
 | `npm run web` / `npm run android` / `npm run ios` | Bangun game lalu jalankan Expo untuk platform itu |
 | `npm run build:web` | Build web statis ke folder `dist/`, siap diunggah ke hosting statis mana pun (Netlify, Vercel, GitHub Pages, Firebase Hosting, dan sebagainya) |
 
+Untuk deploy versi web ke VPS dengan pm2 dan nginx (termasuk file `sites-enabled` dan HTTPS), lihat [deploy/README.md](deploy/README.md).
+
 `src/game-html.js` adalah file hasil generate, tidak masuk git, dan jangan diedit langsung. Selalu ubah file di `game/`.
 
 Untuk pengembangan cepat tanpa Expo, `game/index.html` masih bisa dibuka langsung di browser.

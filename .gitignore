@@ -42,3 +42,6 @@ yarn-error.*
 
 # dibuat otomatis dari folder game/ (npm run game / postinstall)
 src/game-html.js
+dist-new/
+dist-old/
+.tj-build.json
