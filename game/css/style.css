@@ -209,6 +209,19 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .tag .ico { width: 14px; height: 14px; }
 .tag.you { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .tag.gold { color: var(--gold); border-color: var(--gold); background: transparent; }
+/* Foto wajah pemain: sprite 5x5, background-position diatur per pemain dari JS */
+.face { position: relative; display: inline-block; flex: none; vertical-align: middle; border-radius: 50%; background-color: var(--surface-3); background-image: url(../img/faces.webp); background-size: 500% 500%; background-repeat: no-repeat; box-shadow: inset 0 0 0 1px var(--line-soft); }
+.face-num { position: absolute; right: -2px; bottom: -2px; min-width: 30%; padding: 1px 5px; border-radius: 999px; background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong); font-family: var(--font-c); font-size: 12px; font-weight: 800; line-height: 1.3; text-align: center; color: var(--text); }
+.pd-left .face-num { font-size: 16px; padding: 2px 8px; }
+/* Logo klub: sprite 4 kolom x 5 baris, background-position diatur dari JS */
+/* Logo tidak berbentuk bulat: bayangan mengikuti bentuk logo, bukan kotak */
+.mp-team .badge.logo, .vs-team .badge.logo { box-shadow: none; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45)); }
+.badge.logo { border-radius: 0; background-image: url(../img/logos.webp); background-size: 400% 500%; background-repeat: no-repeat; }
+.logo-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
+.logo-opt { display: grid; place-items: center; height: 52px; padding: 0; border-radius: 8px; border: 1px solid var(--line-soft); background: var(--surface-2); cursor: pointer; transition: transform .1s; }
+.logo-opt:hover { transform: scale(1.06); }
+.logo-opt.sel { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.logo-opt.none { font-family: var(--font-c); font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
 .badge { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; font-family: var(--font-c); font-weight: 800; letter-spacing: .02em; line-height: 1; vertical-align: middle; }
 
 /* Skala warna atribut (relatif terhadap jenjang) */
@@ -507,7 +520,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .bench-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
 .bench-head b { font-family: var(--font-c); font-size: 16px; letter-spacing: .08em; text-transform: uppercase; }
 .bench { display: flex; flex-direction: column; }
-.brow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-top: 1px solid var(--line-soft); border-radius: 6px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.brow { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-top: 1px solid var(--line-soft); border-radius: 6px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .brow:first-child { border-top: 0; }
 .brow:hover { background: var(--hover); }
 .br-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -521,6 +534,8 @@ th.sortable.on { box-shadow: inset 0 -2px 0 var(--accent); }
 .sort-ic { margin-left: 3px; color: var(--accent-text); }
 .squad-tbl tbody tr.click { cursor: pointer; }
 .squad-tbl tbody tr.click:hover td { background: var(--hover); }
+.t-pl { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.t-pl > .jsy { flex: none; }
 .t-name { font-weight: 700; }
 .t-sub { font-size: 12px; color: var(--muted); }
 .t-sub.in { color: var(--accent-text); font-weight: 600; }
@@ -573,6 +588,8 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .grow-list { display: flex; flex-direction: column; }
 .grow { display: grid; grid-template-columns: auto minmax(100px, 1fr) 32px minmax(80px, 2fr) 70px; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); font-size: 14px; }
 .grow:first-child { border-top: 0; }
+.g-pl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.g-pl > .jsy { flex: none; }
 .g-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .g-o { text-align: right; font-family: var(--font-c); font-size: 18px; font-weight: 800; }
 .gbar { height: 8px; border-radius: 3px; background: var(--surface-3); overflow: hidden; cursor: help; }
@@ -594,7 +611,8 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .mcard:has(.pos.PEN)::before { background: var(--pen-dot); }
 .mc-top { display: flex; justify-content: space-between; align-items: center; }
 .mc-top .muted { font-family: var(--font-c); font-size: 14px; font-weight: 700; letter-spacing: .05em; }
-.mc-main { display: flex; align-items: center; gap: 12px; }
+.mc-main { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.mc-main .mc-name { flex-basis: 100%; }
 .mc-ovr { display: grid; place-items: center; min-width: 58px; height: 58px; border-radius: 10px; background: var(--surface-3); font-family: var(--font-c); font-size: 36px; font-weight: 800; line-height: 1; cursor: help; }
 .mc-ovr.a1 { background: color-mix(in srgb, var(--a1) 15%, transparent); }
 .mc-ovr.a2 { background: color-mix(in srgb, var(--a2) 15%, transparent); }
@@ -866,6 +884,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
   .m-score { font-size: 24px; }
   .m-turn { padding-top: 4px; gap: 4px; }
   .m-info { min-height: 20px; font-size: 12px; }
+  .m-info .face { width: 22px !important; height: 22px !important; }
   .m-bottom-in { padding-top: 6px; padding-bottom: 8px; gap: 8px; }
   .seg button { height: 30px; padding: 0 12px; }
   .m-ctrls .btn.sm { height: 30px; }
@@ -882,6 +901,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
   .m-turn { padding-top: 2px !important; gap: 3px !important; }
   .m-info { min-height: 16px !important; font-size: 11px !important; gap: 6px; }
   .m-info .pos { height: 18px; font-size: 10px; }
+  .m-info .face { width: 18px !important; height: 18px !important; }
   .m-bottom-in { padding-top: 4px !important; padding-bottom: 6px !important; }
   .seg { padding: 2px; }
   .seg button { height: 28px !important; font-size: 12px; }

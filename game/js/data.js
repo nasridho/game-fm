@@ -195,6 +195,27 @@
       'Murai Tyneside', 'Singa Villa', 'Palu Godam', 'Burung Camar', 'Serigala Molineux'],
   };
 
+  // ---------- Logo klub ----------
+  // game/img/logos.webp berisi 20 logo dalam grid 4 kolom x 5 baris (urutan baris demi baris).
+  // [nama, warna utama, warna kedua]: warna kostum klub lawan mengikuti logonya.
+  TJ.LOGOS = [
+    ['Singa Bersayap', '#1d2f6f', '#c9a227'], ['Elang Biru', '#1e4fa3', '#ffffff'], ['Macan Kumbang', '#1b7a3d', '#111111'], ['Benteng', '#7b1c2c', '#e0a63a'],
+    ['Phoenix', '#1b2a5c', '#f39c12'], ['Banteng', '#111111', '#ffffff'], ['Kapal Layar', '#a31c2b', '#1f4fa0'], ['Serigala', '#f07c1e', '#4a4f57'],
+    ['Kuda Putih', '#d32f2f', '#ffffff'], ['Burung Hantu', '#4b2c8f', '#e8c766'], ['Rajawali', '#111111', '#26c6da'], ['Jangkar', '#7b1f3a', '#2bb3b1'],
+    ['Harimau', '#f57c00', '#1b2a5c'], ['Naga Hijau', '#2e7d32', '#d4af37'], ['Grifon', '#b71c1c', '#c0c6cc'], ['Lumba-lumba', '#4aa3df', '#ffffff'],
+    ['Beruang', '#1f5132', '#c9a227'], ['Mahkota', '#ffffff', '#d32f2f'], ['Domba Jantan', '#5b2a86', '#f2c230'], ['Naga Merah', '#ffc107', '#c62828'],
+  ];
+  // Logo yang cocok dengan nama klub; klub lain mendapat logo dari hash namanya.
+  TJ.TEAM_LOGO = {
+    'Macan Kemayoran': 2, 'Maung Bandung': 12, 'Bajul Ijo': 13, 'Singo Edan': 0, 'Pesut Etam': 15, 'Mutiara Hitam': 10,
+    'Kesatria Borneo': 14, 'Juku Eja': 6, 'Laskar Mataram': 3, 'Laskar Sambernyawa': 17, 'Laskar Joko Tingkir': 18,
+    'Elang Selatan': 1, 'Rajawali Utara': 10, 'Banteng Tegal': 5, 'Kuda Laut FC': 6, 'Bintang Timur FC': 9, 'Ksatria Gunung': 3,
+    'Laskar Pantai FC': 11, 'Garuda Muda FC': 1, 'Persikab Rimba': 16,
+    'Setan Merah': 19, 'Si Biru Langit': 15, 'Si Merah Merseyside': 8, 'Meriam London': 3, 'Si Biru London': 1, 'Ayam Jago': 4,
+    'Murai Tyneside': 5, 'Singa Villa': 0, 'Palu Godam': 16, 'Burung Camar': 10, 'Serigala Molineux': 7,
+    'Gang Kelinci Muda': 18, 'Gang Kenari United': 9,
+  };
+
   // Negara Piala Dunia: [nama, kode, kekuatan relatif 0..1, warna1, warna2]
   TJ.COUNTRIES = [
     ['Brasil', 'BRA', 0.95, '#f7d117', '#1a9b3c'], ['Argentina', 'ARG', 1.0, '#75aadb', '#ffffff'],

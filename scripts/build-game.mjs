@@ -15,12 +15,13 @@ const OUT = join(ROOT, 'src', 'game-html.js');
 
 const read = (rel) => readFileSync(join(GAME, rel), 'utf8');
 
-// url(...) di CSS diubah menjadi data URI (khusus font woff2)
+// url(...) di CSS diubah menjadi data URI (font woff2 dan gambar)
+const MIME = { woff2: 'font/woff2', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml' };
 function inlineCssUrls(css, cssRel) {
   const base = dirname(join(GAME, cssRel));
-  return css.replace(/url\(\s*['"]?([^'")]+\.woff2)['"]?\s*\)/g, (_, rel) => {
+  return css.replace(/url\(\s*['"]?([^'")]+\.(woff2|webp|png|jpe?g|svg))['"]?\s*\)/g, (_, rel, ext) => {
     const data = readFileSync(join(base, rel)).toString('base64');
-    return `url(data:font/woff2;base64,${data})`;
+    return `url(data:${MIME[ext.toLowerCase()]};base64,${data})`;
   });
 }
 

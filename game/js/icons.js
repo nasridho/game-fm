@@ -50,14 +50,31 @@
 
   // Lambang tim: lingkaran warna utama, cincin warna kedua, inisial di tengah
   // (di ukuran kecil inisial tidak muat, jadi cukup warnanya saja)
-  TJ.crest = function (colors, short, size) {
+  // logo (opsional): indeks TJ.LOGOS, gambar diambil dari sprite 4x5 game/img/logos.webp
+  TJ.crest = function (colors, short, size, logo) {
     size = size || 40;
+    if (logo != null && logo >= 0 && TJ.LOGOS && logo < TJ.LOGOS.length) {
+      return `<span class="badge logo" style="width:${size}px;height:${size}px;background-position:${((logo % 4) * 100) / 3}% ${Math.floor(logo / 4) * 25}%" aria-hidden="true"></span>`;
+    }
     const c1 = colors[0], c2 = colors[1] || '#ffffff';
     const light = TJ.lum ? TJ.lum(c1) > 0.6 : false;
     const txt = size >= 34 ? esc(String(short || '').slice(0, 4)) : '';
     const fs = Math.max(9, Math.round(size * (txt.length > 3 ? 0.24 : 0.29)));
     const ring = Math.max(2, Math.round(size * 0.055));
     return `<span class="badge" style="width:${size}px;height:${size}px;background:${c1};box-shadow:inset 0 0 0 ${ring}px ${c2};color:${light ? '#141414' : '#ffffff'};font-size:${fs}px" aria-hidden="true">${txt}</span>`;
+  };
+
+  // Foto wajah pemain dari sprite 5x5 (game/img/faces.webp). Kosong bila pemain tidak punya foto.
+  TJ.faceHtml = function (p, size, num) {
+    const f = TJ.faceOf ? TJ.faceOf(p) : -1;
+    if (f < 0) return '';
+    size = size || 40;
+    const tag = num != null && num !== '' ? `<b class="face-num">${esc(num)}</b>` : '';
+    return `<span class="face" style="width:${size}px;height:${size}px;background-position:${(f % 5) * 25}% ${Math.floor(f / 5) * 25}%" aria-hidden="true">${tag}</span>`;
+  };
+  // Wajah bila ada, selain itu jersey
+  TJ.avatar = function (p, c1, c2, num, size) {
+    return TJ.faceHtml(p, size, num) || TJ.jerseySvg(c1, c2, num, size);
   };
 
   // Jersey (bentuk sama dengan pemain di lapangan)

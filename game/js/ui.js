@@ -48,6 +48,7 @@
   const sq = { sel: null, filter: 'ALL', sort: { key: 'pos', dir: 1 } };
   const mk = { filter: 'ALL', sort: 'ovr' };
   let newColors = ['#1e88e5', '#fdd835'];
+  let newLogo = 1; // indeks TJ.LOGOS, -1 = lambang inisial
   let newSlot = 0;
   const settings = loadSettings();
   TJ.Sound.setEnabled(settings.sound);
@@ -201,7 +202,7 @@
   };
   const fmtDelta = (d) => { const v = Math.round(d * 10) / 10; return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1); };
   const userColors = () => (C && C.comp ? TJ.teamById(C.comp, 0).colors : newColors);
-  const badge = (colors, short, size) => TJ.crest(colors, short, size);
+  const badge = (colors, short, size, logo) => TJ.crest(colors, short, size, logo);
   const kitFor = (role, colors) => { colors = colors || userColors(); return role === 'KIP' ? TJ.keeperKits([colors, colors])[0] : colors; };
   const keyAttr = (p, k) => (KEY_ATTR[p.pos].includes(k) ? 'key' : '');
   // Warna angka atribut relatif terhadap rentang jenjang saat ini (a1 lemah … a4 istimewa)
@@ -233,7 +234,7 @@
   }
   function playerBlock(p, colors) {
     const ovr = TJ.ovr(p);
-    return `<div class="pblock">${TJ.jerseySvg(...kitFor(p.pos, colors), p.num != null ? p.num : '', 64)}
+    return `<div class="pblock">${TJ.avatar(p, ...kitFor(p.pos, colors), p.num != null ? p.num : '', 64)}
       <div><div class="pb-name">${esc(p.name)}</div><div class="row wrap gap6">${posPill(p.pos, true)}<span class="muted">OVR <b class="ink">${ovr}</b> · POT ${p.pot}</span></div></div></div>`;
   }
 
@@ -258,7 +259,7 @@
       }
       const ut = saveTeam(sv);
       const tier = TJ.TIERS[sv.tierIdx];
-      return `<div class="slot" style="--c1:${ut.colors[0]};--c2:${ut.colors[1] || '#fff'}">${badge(ut.colors, ut.short, 50)}
+      return `<div class="slot" style="--c1:${ut.colors[0]};--c2:${ut.colors[1] || '#fff'}">${badge(ut.colors, ut.short, 50, ut.logo)}
         <div class="cont-t"><span class="slot-k">Slot ${i + 1} · ${esc(coach(sv.manager || 'Coach'))}</span><span class="cont-name">${esc(ut.name)}</span><span class="slot-w">${esc(tier ? tier.name : '')} · Musim ${sv.season}</span></div>
         <div class="slot-acts"><button class="btn icon ghost sm" data-act="slot-delete" data-slot="${i}" aria-label="Hapus karier di slot ${i + 1}" data-tip="Hapus karier">${I('trash')}</button>
         <button class="btn primary sm" data-act="continue" data-slot="${i}">Muat ${I('arrow')}</button></div></div>`;
@@ -266,7 +267,7 @@
     const rs = recent >= 0 ? saves[recent] : null;
     const rt = rs ? saveTeam(rs) : null;
     const menu = [
-      rs ? `<button class="mm-item main" data-act="continue" data-slot="${recent}">${badge(rt.colors, rt.short, 40)}<span><b>Lanjutkan karier</b><small>${esc(rt.name)} · ${esc(saveWhere(rs))}</small></span>${I('arrow')}</button>` : '',
+      rs ? `<button class="mm-item main" data-act="continue" data-slot="${recent}">${badge(rt.colors, rt.short, 40, rt.logo)}<span><b>Lanjutkan karier</b><small>${esc(rt.name)} · ${esc(saveWhere(rs))}</small></span>${I('arrow')}</button>` : '',
       `<button class="mm-item ${rs ? '' : 'main'}" data-act="new">${I('plus')}<span><b>Karier baru</b><small>Mulai dari ${esc(TJ.TIERS[0].name)}</small></span>${I('arrow')}</button>`,
       `<button class="mm-item" data-act="friendly">${I('whistle')}<span><b>Laga persahabatan</b><small>Main cepat lawan CPU atau berdua</small></span>${I('arrow')}</button>`,
       `<button class="mm-item" data-act="help">${I('info')}<span><b>Cara main</b><small>Panduan lapangan dan manajemen</small></span>${I('arrow')}</button>`,
@@ -305,11 +306,17 @@
 
   // Ringkasan isi slot simpanan
   function saveTeam(sv) {
-    return sv.comp && sv.comp.teams ? sv.comp.teams[0] : { name: sv.team.name, colors: sv.team.colors, short: TJ.shortName(sv.team.name) };
+    return sv.comp && sv.comp.teams ? sv.comp.teams[0] : { name: sv.team.name, colors: sv.team.colors, logo: sv.team.logo, short: TJ.shortName(sv.team.name) };
   }
   function saveWhere(sv) {
     const t = TJ.TIERS[sv.tierIdx];
     return (t ? t.name : '') + ' · Musim ' + sv.season;
+  }
+
+  // Pilihan logo klub (dipakai di layar tim baru dan pengaturan)
+  function logoPicker(sel, act, colors, short) {
+    const none = `<button class="logo-opt none ${sel < 0 ? 'sel' : ''}" data-act="${act}" data-l="-1" aria-label="Lambang inisial" data-tip="Lambang inisial">${badge(colors, short, 38)}</button>`;
+    return `<div class="logo-picks">${none}${TJ.LOGOS.map((L, i) => `<button class="logo-opt ${sel === i ? 'sel' : ''}" data-act="${act}" data-l="${i}" aria-label="Logo ${esc(L[0])}" data-tip="${esc(L[0])}">${badge(colors, short, 40, i)}</button>`).join('')}</div>`;
   }
 
   // ================= KARIER BARU =================
@@ -325,11 +332,12 @@
           <section class="card">
             <div class="field"><label for="f-manager">Nama pelatih</label><input id="f-manager" maxlength="24" placeholder="Contoh: Coach Ucup" value="${esc(prev.m)}"></div>
             <div class="field"><label for="f-team">Nama tim</label><input id="f-team" maxlength="26" placeholder="Contoh: Gang Kelinci FC" value="${esc(prev.t)}"></div>
+            <div class="field"><span class="label">Lambang</span>${logoPicker(newLogo, 'logo', newColors, TJ.shortName(name))}<small class="muted">Memilih logo ikut mengganti warna tim. Warna tetap bisa diubah di bawah.</small></div>
             <div class="field"><span class="label">Warna utama</span><div class="swatches">${sw(0)}</div></div>
             <div class="field"><span class="label">Warna kedua</span><div class="swatches">${sw(1)}</div></div>
           </section>
           <section class="card preview">
-            <div class="pv-row"><span id="np-crest">${badge(newColors, TJ.shortName(name), 96)}</span>${TJ.jerseySvg(newColors[0], newColors[1], '10', 104)}</div>
+            <div class="pv-row"><span id="np-crest">${badge(newColors, TJ.shortName(name), 96, newLogo)}</span>${TJ.jerseySvg(newColors[0], newColors[1], '10', 104)}</div>
             <div class="pv-name" id="np-name">${esc(name)}</div>
             <div class="muted small">Pratinjau lambang dan jersey</div>
           </section>
@@ -342,13 +350,13 @@
     if (e.target.id !== 'f-team') return;
     const name = e.target.value.trim() || 'Gang Kelinci FC';
     $('#np-name').textContent = name;
-    $('#np-crest').innerHTML = badge(newColors, TJ.shortName(name), 96);
+    $('#np-crest').innerHTML = badge(newColors, TJ.shortName(name), 96, newLogo);
   });
 
   function startCareer() {
     const manager = ($('#f-manager').value || '').trim() || 'Coach';
     const teamName = ($('#f-team').value || '').trim() || 'Gang Kelinci FC';
-    C = TJ.newCareer({ manager, teamName, colors: newColors.slice() });
+    C = TJ.newCareer({ manager, teamName, colors: newColors.slice(), logo: newLogo });
     C.slot = newSlot;
     TJ.save(C);
     tab = 'beranda';
@@ -372,7 +380,7 @@
     const ut = TJ.teamById(C.comp, 0);
     const tier = TJ.TIERS[C.tierIdx];
     return `<aside class="side">
-      <button class="side-club" data-act="tab" data-t="beranda">${badge(ut.colors, ut.short, 44)}<span><b>${esc(ut.name)}</b><small>${esc(tier.name)}</small></span></button>
+      <button class="side-club" data-act="tab" data-t="beranda">${badge(ut.colors, ut.short, 44, ut.logo)}<span><b>${esc(ut.name)}</b><small>${esc(tier.name)}</small></span></button>
       <nav class="nav" aria-label="Menu klub">${NAV.map(([k, l, ic]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${I(ic)}<span>${l}</span>${dots[k] ? '<i class="ndot"></i>' : ''}</button>`).join('')}</nav>
       <div class="side-foot">
         <span class="side-coach">${I('users')}<span>${esc(coach(C.manager))}</span></span>
@@ -397,7 +405,7 @@
     let nextChip = '';
     if (f) {
       const opp = TJ.teamById(C.comp, f.h === 0 ? f.a : f.h);
-      nextChip = `<span class="hd-next" data-tip="${esc('<b>Laga berikutnya</b>' + f.stage + ' · ' + (f.h === 0 ? 'Kandang' : 'Tandang'))}">${badge(opp.colors, opp.short, 22)}<span><small>Berikutnya</small><b>${esc(opp.name)} <em>${f.h === 0 ? 'K' : 'T'}</em></b></span></span>`;
+      nextChip = `<span class="hd-next" data-tip="${esc('<b>Laga berikutnya</b>' + f.stage + ' · ' + (f.h === 0 ? 'Kandang' : 'Tandang'))}">${badge(opp.colors, opp.short, 22, opp.logo)}<span><small>Berikutnya</small><b>${esc(opp.name)} <em>${f.h === 0 ? 'K' : 'T'}</em></b></span></span>`;
     }
     return `<header class="topbar" style="--c1:${ut.colors[0]};--c2:${ut.colors[1] || '#fff'}"><div class="topbar-in">
       <div class="hd-title"><small>${esc(tier.name)} · Musim ${C.season}</small><b>${label}</b></div>
@@ -459,7 +467,7 @@
     const ko = TJ.isKnockout(comp, f);
     const ch = TJ.lineupChanges(C);
     const pct = Math.round((rh / (rh + ra)) * 100);
-    const side = (t, r) => `<div class="mp-team ${t.id === 0 ? 'me' : ''}">${badge(t.colors, t.short, 92)}<b class="mp-name">${esc(t.name)}</b>
+    const side = (t, r) => `<div class="mp-team ${t.id === 0 ? 'me' : ''}">${badge(t.colors, t.short, 92, t.logo)}<b class="mp-name">${esc(t.name)}</b>
       <span class="mp-meta">Kekuatan <b>${r.toFixed(0)}</b></span>${formChips(teamForm(comp, t.id))}</div>`;
     return `<section class="card hero" style="--h1:${H.colors[0]};--a1:${A.colors[0]}">
       <div class="card-head"><h2>Laga berikutnya</h2><span class="tag">${esc(f.stage)}</span></div>
@@ -506,7 +514,7 @@
         const r = us === them && f.ph != null ? (TJ.koWinner(f) === 0 ? 'M' : 'K') : us > them ? 'M' : us < them ? 'K' : 'S';
         res = `<span class="sc-r ${r}">${us}–${them}${f.ph != null ? ' p' : ''}</span>`;
       }
-      return `<li class="${f.played ? 'played' : ''}"><span class="sc-ha">${home ? 'K' : 'T'}</span>${badge(opp.colors, opp.short, 22)}<span class="sc-n"><b>${esc(opp.name)}</b><small>${esc(f.stage)}</small></span>${res}</li>`;
+      return `<li class="${f.played ? 'played' : ''}"><span class="sc-ha">${home ? 'K' : 'T'}</span>${badge(opp.colors, opp.short, 22, opp.logo)}<span class="sc-n"><b>${esc(opp.name)}</b><small>${esc(f.stage)}</small></span>${res}</li>`;
     };
     const list = past.concat(next);
     return `<section class="card"><div class="card-head"><h2>Jadwal</h2>${formChips(teamForm(comp, 0))}</div>
@@ -515,7 +523,7 @@
 
   function miniTable(rows, promote) {
     return `<div class="tbl-wrap"><table class="tbl compact"><thead><tr><th>Tim</th><th class="num">Main</th><th class="num">SG</th><th class="num">Poin</th></tr></thead><tbody>
-      ${rows.map(([s, rank]) => { const t = TJ.teamById(C.comp, s.id); return `<tr class="${s.id === 0 ? 'me' : ''}"><td><span class="rk ${rank <= promote ? 'zone' : ''}">${rank}</span>${badge(t.colors, t.short, 20)}<span class="t-team">${esc(t.name)}</span></td><td class="num">${s.p}</td><td class="num">${s.gf - s.ga > 0 ? '+' : ''}${s.gf - s.ga}</td><td class="num"><b>${s.pts}</b></td></tr>`; }).join('')}
+      ${rows.map(([s, rank]) => { const t = TJ.teamById(C.comp, s.id); return `<tr class="${s.id === 0 ? 'me' : ''}"><td><span class="rk ${rank <= promote ? 'zone' : ''}">${rank}</span>${badge(t.colors, t.short, 20, t.logo)}<span class="t-team">${esc(t.name)}</span></td><td class="num">${s.p}</td><td class="num">${s.gf - s.ga > 0 ? '+' : ''}${s.gf - s.ga}</td><td class="num"><b>${s.pts}</b></td></tr>`; }).join('')}
       </tbody></table></div>`;
   }
 
@@ -653,7 +661,7 @@
     const benchRows = bench.map((p) => {
       const out = ch.outs.has(p.id);
       return `<div class="brow swap ${out ? 'chg-out' : ''}" data-pid="${p.id}">
-        ${posPill(p.pos)}<span class="br-n">${esc(p.name)}${p.fresh ? '<em class="lbl new">Baru</em>' : ''}${out ? '<em class="lbl out">Keluar</em>' : ''}</span>
+        ${posPill(p.pos)}${TJ.avatar(p, ...kitFor(p.pos), null, 30)}<span class="br-n">${esc(p.name)}${p.fresh ? '<em class="lbl new">Baru</em>' : ''}${out ? '<em class="lbl out">Keluar</em>' : ''}</span>
         <b class="br-o ${attrCls(TJ.ovr(p))}" data-tip="${esc(TIP.ovr)}">${TJ.ovr(p)}</b><span class="dl"></span></div>`;
     }).join('') || '<p class="muted small">Tidak ada pemain cadangan.</p>';
 
@@ -707,7 +715,7 @@
       const chg = ch.ins.has(p.id) ? ['in', 'masuk'] : ch.moved.has(p.id) ? ['moved', 'pindah posisi'] : ch.outs.has(p.id) ? ['out', 'keluar'] : null;
       const sub = (st ? 'Inti · ' + role : 'Cadangan') + ' · #' + p.num;
       return `<tr class="click" data-act="player" data-id="${p.id}">
-        <td><div class="t-name">${esc(p.name)}${p.fresh ? '<em class="lbl new">Baru</em>' : ''}</div><div class="t-sub ${chg ? chg[0] : ''}">${sub}${chg ? ' · ' + chg[1] : ''}</div></td>
+        <td><div class="t-pl">${TJ.avatar(p, ...kitFor(p.pos), null, 36)}<div><div class="t-name">${esc(p.name)}${p.fresh ? '<em class="lbl new">Baru</em>' : ''}</div><div class="t-sub ${chg ? chg[0] : ''}">${sub}${chg ? ' · ' + chg[1] : ''}</div></div></div></td>
         <td>${posPill(p.pos)}</td>
         <td class="num"><span class="ovr-b ${attrCls(TJ.ovr(p))}">${TJ.ovr(p)}</span></td>
         <td class="num muted">${p.pot}</td>
@@ -826,7 +834,7 @@
       applySelectionUI();
       const p = player(pdown.pid);
       const g = $('#drag-ghost');
-      g.innerHTML = `<div class="drag-chip">${TJ.jerseySvg(...kitFor(p.pos), p.num, 30)}<b>${esc(p.name)}</b><span>${TJ.ovr(p)}</span></div>`;
+      g.innerHTML = `<div class="drag-chip">${TJ.avatar(p, ...kitFor(p.pos), null, 30)}<b>${esc(p.name)}</b><span>${TJ.ovr(p)}</span></div>`;
       g.classList.remove('hidden');
       pdown.item.classList.add('dragging');
       document.body.classList.add('is-dragging');
@@ -867,7 +875,7 @@
       eyebrow: (i >= 0 ? 'Pemain inti · ' + POS_FULL[slots[i].role] : 'Cadangan') + ' · #' + p.num,
       title: esc(p.name), wide: true,
       body: `<div class="pd">
-        <div class="pd-left">${TJ.jerseySvg(...kitFor(p.pos), p.num, 120)}<span class="ovr-big ${attrCls(ovr)}"><b>${ovr}</b><small>OVR</small></span><div class="row wrap gap6 center">${posPill(p.pos, true)}${p.fresh ? '<em class="lbl new">Baru</em>' : ''}</div></div>
+        <div class="pd-left">${TJ.avatar(p, ...kitFor(p.pos), p.num, 120)}<span class="ovr-big ${attrCls(ovr)}"><b>${ovr}</b><small>OVR</small></span><div class="row wrap gap6 center">${posPill(p.pos, true)}${p.fresh ? '<em class="lbl new">Baru</em>' : ''}</div></div>
         <div class="pd-right">
           ${['tnd', 'akr', 'ktr', 'kpr'].map(bar).join('')}
           <div class="pd-pot" data-tip="${esc(TIP.pot)}"><div class="kv"><span>OVR <b>${ovr}</b></span><span>Potensi <b>${p.pot}</b></span></div><div class="progress"><i style="width:${Math.min(100, Math.round((ovr / Math.max(1, p.pot)) * 100))}%"></i></div>
@@ -890,7 +898,7 @@
     const list = sortPlayers(C.squad, { key: 'pos', dir: 1 }).map((p) => {
       const o = TJ.ovr(p);
       const pct = Math.min(100, Math.round((o / Math.max(1, p.pot)) * 100));
-      return `<div class="grow ${p.pos}">${posPill(p.pos)}<span class="g-n">${esc(p.name)}</span><b class="g-o ${attrCls(o)}">${o}</b>
+      return `<div class="grow ${p.pos}">${posPill(p.pos)}<span class="g-pl">${TJ.avatar(p, ...kitFor(p.pos), null, 28)}<span class="g-n">${esc(p.name)}</span></span><b class="g-o ${attrCls(o)}">${o}</b>
         <div class="gbar" data-tip="${esc('OVR ' + o + ' dari potensi ' + p.pot)}"><i style="width:${pct}%"></i></div><span class="g-p muted small">${o >= p.pot ? 'Maksimal' : 'POT ' + p.pot}</span></div>`;
     }).join('');
     return `<div class="page">
@@ -912,7 +920,7 @@
       const why = full ? 'Skuad penuh' : C.money < price ? 'Kas kurang ' + TJ.money(price - C.money) : '';
       return `<article class="mcard">
         <div class="mc-top">${posPill(p.pos, true)}<span class="muted small" data-tip="${esc(TIP.pot)}">POT ${p.pot}</span></div>
-        <div class="mc-main"><span class="mc-ovr ${attrCls(TJ.ovr(p))}" data-tip="${esc(TIP.ovr)}">${TJ.ovr(p)}</span><div class="mc-name">${esc(p.name)}</div></div>
+        <div class="mc-main">${TJ.avatar(p, ...kitFor(p.pos, ['#9AA5BD', '#FFFFFF']), null, 58)}<span class="mc-ovr ${attrCls(TJ.ovr(p))}" data-tip="${esc(TIP.ovr)}">${TJ.ovr(p)}</span><div class="mc-name">${esc(p.name)}</div></div>
         <div class="mc-attrs">${['tnd', 'akr', 'ktr', 'kpr'].map((k) => `<div class="${keyAttr(p, k)} ${attrCls(p[k])}" data-tip="${esc(TIP[k])}"><span>${k.toUpperCase()}</span><b>${p[k]}</b></div>`).join('')}</div>
         <div class="mc-foot"><span class="mc-price">${TJ.money(price)}</span><button class="btn primary sm" data-act="buy" data-id="${p.id}" ${can ? '' : 'disabled'}>Rekrut</button></div>
         ${why ? `<div class="muted small">${esc(why)}</div>` : ''}
@@ -932,7 +940,7 @@
     const st = TJ.standings(comp, ids);
     return `<div class="tbl-wrap"><table class="tbl"><thead><tr>
       <th>Tim</th><th class="num" data-tip="Jumlah laga dimainkan">Main</th><th class="num" data-tip="Menang">M</th><th class="num" data-tip="Seri">S</th><th class="num" data-tip="Kalah">K</th><th class="num" data-tip="Selisih gol">SG</th><th class="num" data-tip="Poin (menang 3, seri 1)">Poin</th></tr></thead><tbody>
-      ${st.map((s, i) => { const t = TJ.teamById(comp, s.id); return `<tr class="${s.id === 0 ? 'me' : ''}"><td><span class="rk ${i < promote ? 'zone' : ''}">${i + 1}</span>${badge(t.colors, t.short, 22)}<span class="t-team">${esc(t.name)}</span></td><td class="num">${s.p}</td><td class="num">${s.w}</td><td class="num">${s.d}</td><td class="num">${s.l}</td><td class="num">${s.gf - s.ga > 0 ? '+' : ''}${s.gf - s.ga}</td><td class="num"><b>${s.pts}</b></td></tr>`; }).join('')}
+      ${st.map((s, i) => { const t = TJ.teamById(comp, s.id); return `<tr class="${s.id === 0 ? 'me' : ''}"><td><span class="rk ${i < promote ? 'zone' : ''}">${i + 1}</span>${badge(t.colors, t.short, 22, t.logo)}<span class="t-team">${esc(t.name)}</span></td><td class="num">${s.p}</td><td class="num">${s.w}</td><td class="num">${s.d}</td><td class="num">${s.l}</td><td class="num">${s.gf - s.ga > 0 ? '+' : ''}${s.gf - s.ga}</td><td class="num"><b>${s.pts}</b></td></tr>`; }).join('')}
       </tbody></table></div>`;
   }
   function scoreStr(f) {
@@ -951,16 +959,16 @@
         const fs = ko.filter((f) => f.round === r);
         return `<div class="col"><h3>${esc(fs[0].stage)}</h3>${fs.map((f) => {
           const w = f.played ? TJ.koWinner(f) : null;
-          const line = (id, gl, pg) => { const t = TJ.teamById(comp, id); return `<div class="${w === id ? 'w' : ''} ${id === 0 ? 'me' : ''}">${badge(t.colors, t.short, 18)}<span>${esc(t.name)}</span><b>${f.played ? gl + (pg != null ? ' (' + pg + ')' : '') : ''}</b></div>`; };
+          const line = (id, gl, pg) => { const t = TJ.teamById(comp, id); return `<div class="${w === id ? 'w' : ''} ${id === 0 ? 'me' : ''}">${badge(t.colors, t.short, 18, t.logo)}<span>${esc(t.name)}</span><b>${f.played ? gl + (pg != null ? ' (' + pg + ')' : '') : ''}</b></div>`; };
           return `<div class="tie">${line(f.h, f.hg, f.ph)}${line(f.a, f.ag, f.pa)}</div>`;
         }).join('')}</div>`;
-      }).join('')}${comp.champion != null ? `<div class="col"><h3>Juara</h3><div class="tie champ"><div class="w">${badge(TJ.teamById(comp, comp.champion).colors, TJ.teamById(comp, comp.champion).short, 18)}<span>${esc(TJ.teamById(comp, comp.champion).name)}</span></div></div></div>` : ''}</div></div></section>`;
+      }).join('')}${comp.champion != null ? `<div class="col"><h3>Juara</h3><div class="tie champ"><div class="w">${badge(TJ.teamById(comp, comp.champion).colors, TJ.teamById(comp, comp.champion).short, 18, TJ.teamById(comp, comp.champion).logo)}<span>${esc(TJ.teamById(comp, comp.champion).name)}</span></div></div></div>` : ''}</div></div></section>`;
     }
     const rounds = [...new Set(comp.fixtures.filter((f) => comp.format === 'league' || f.group != null).map((f) => f.round))].sort((a, b) => a - b);
     if (rounds.length) {
       html += `<section class="card"><h2>Jadwal dan hasil</h2>${rounds.map((r) => {
         const fs = comp.fixtures.filter((f) => f.round === r && (comp.format === 'league' || f.group != null));
-        return `<h3 class="round-h">${comp.format === 'league' ? 'Pekan ' + r : 'Matchday ' + r}</h3><div class="fixtures">${fs.map((f) => { const H = TJ.teamById(comp, f.h), A = TJ.teamById(comp, f.a); return `<div class="fx ${f.h === 0 || f.a === 0 ? 'me' : ''}"><span class="h">${esc(H.name)} ${badge(H.colors, H.short, 18)}</span><span class="s">${scoreStr(f)}</span><span class="a">${badge(A.colors, A.short, 18)} ${esc(A.name)}</span></div>`; }).join('')}</div>`;
+        return `<h3 class="round-h">${comp.format === 'league' ? 'Pekan ' + r : 'Matchday ' + r}</h3><div class="fixtures">${fs.map((f) => { const H = TJ.teamById(comp, f.h), A = TJ.teamById(comp, f.a); return `<div class="fx ${f.h === 0 || f.a === 0 ? 'me' : ''}"><span class="h">${esc(H.name)} ${badge(H.colors, H.short, 18, H.logo)}</span><span class="s">${scoreStr(f)}</span><span class="a">${badge(A.colors, A.short, 18, A.logo)} ${esc(A.name)}</span></div>`; }).join('')}</div>`;
       }).join('')}</section>`;
     }
     return `<div class="page">${html}</div>`;
@@ -996,8 +1004,8 @@
     const comp = C.comp;
     const mkTeam = (id) => {
       const t = TJ.teamById(comp, id);
-      if (id === 0) return { name: t.name, short: t.short, colors: t.colors, formation: C.formation, mentality: C.mentality, players: TJ.lineupPlayers(C), human: true, skill: 0.8 };
-      return { name: t.name, short: t.short, colors: t.colors, formation: t.formation, mentality: oppMentality(t), players: TJ.opponentLineup(C, t), human: false, skill: Math.min(0.95, 0.5 + C.tierIdx * 0.045) };
+      if (id === 0) return { name: t.name, short: t.short, colors: t.colors, logo: t.logo, formation: C.formation, mentality: C.mentality, players: TJ.lineupPlayers(C), human: true, skill: 0.8 };
+      return { name: t.name, short: t.short, colors: t.colors, logo: t.logo, formation: t.formation, mentality: oppMentality(t), players: TJ.opponentLineup(C, t), human: false, skill: Math.min(0.95, 0.5 + C.tierIdx * 0.045) };
     };
     return {
       mode: 'career', fixture: f, side: tier.side, halfTurns: tier.halfTurns, knockout: TJ.isKnockout(comp, f), theme: tier.theme, pitch: tier.pitch,
@@ -1012,7 +1020,7 @@
     const kits = TJ.resolveKits(a.colors, b.colors);
     const rating = (t) => TJ.teamRatingFromPlayers(t.players, cfg.side, t.formation).toFixed(0);
     const tip = MATCH_TIPS[Math.floor(Math.random() * MATCH_TIPS.length)];
-    const team = (t, k) => `<div class="vs-team">${badge(k, t.short, 120)}<div class="vs-name">${esc(t.name)}</div>
+    const team = (t, k) => `<div class="vs-team">${badge(k, t.short, 120, t.logo)}<div class="vs-name">${esc(t.name)}</div>
       <div class="vs-stats"><span><small>Formasi</small><b>${esc(t.formation)}</b></span><span><small>Kekuatan</small><b>${rating(t)}</b></span></div><span class="tag ${t.human ? 'you' : ''}">${t.human ? 'Kamu' : 'CPU'}</span></div>`;
     $('#scr-vs').innerHTML = `<div class="vs-bg" style="--c1:${kits[0][0]};--c2:${kits[1][0]}" aria-hidden="true"><i class="l"></i><i class="r"></i></div><div class="scroll"><div class="vs">
       <div class="eyebrow">${I('whistle')} ${esc(cfg.title || 'Laga persahabatan')}</div>
@@ -1052,9 +1060,9 @@
     const t = MC.teams, k = ui.kits;
     $('#scr-match').innerHTML = `
       <div class="m-top"><div class="m-top-in">
-        <div class="m-team" style="--tc:${k[0][0]}">${badge(k[0], t[0].short, 38)}<span class="m-name">${esc(t[0].name)}</span></div>
+        <div class="m-team" style="--tc:${k[0][0]}">${badge(k[0], t[0].short, 38, t[0].logo)}<span class="m-name">${esc(t[0].name)}</span></div>
         <div class="m-board" id="m-board"><div class="m-score" id="sb-score">0–0</div><div class="m-min" id="sb-min">0'</div></div>
-        <div class="m-team r" style="--tc:${k[1][0]}"><span class="m-name">${esc(t[1].name)}</span>${badge(k[1], t[1].short, 38)}</div>
+        <div class="m-team r" style="--tc:${k[1][0]}"><span class="m-name">${esc(t[1].name)}</span>${badge(k[1], t[1].short, 38, t[1].logo)}</div>
       </div></div>
       <div class="m-turn"><div class="m-info" id="turn-info"></div><div class="m-timer"><i id="turn-bar"></i></div></div>
       <div class="pitch-wrap" id="pitch-wrap"><canvas id="pitch"></canvas><button class="btn primary sm shoot-fab hidden" id="b-shoot" data-act="m-shoot">Tembak ke gawang</button><div class="big-msg hidden" id="big-msg"><div class="bm-card"></div></div><div id="pens-box"></div></div>
@@ -1201,7 +1209,7 @@
       const h = M.holder, t = M.teams[h.team];
       if (human) {
         const who = M.teams[0].human && M.teams[1].human ? esc(t.name) : 'Giliranmu';
-        info = `<span class="who">${who}</span><b>#${h.num} ${esc(h.p.name)}</b>${posPill(h.slot.role)}<span class="muted">TND ${h.p.tnd} · AKR ${h.p.akr}</span>` +
+        info = `<span class="who">${who}</span>${TJ.faceHtml(h.p, 28)}<b>#${h.num} ${esc(h.p.name)}</b>${posPill(h.slot.role)}<span class="muted">TND ${h.p.tnd} · AKR ${h.p.akr}</span>` +
           (h.meter >= 5 ? '<b class="fire">Power strike siap</b>' : `<span class="muted">${S3 && S3.isOpen ? 'Swipe ke arah gawang' : 'Tarik mundur lalu lepas'}</span>`);
       } else info = `<span class="who cpu">${esc(t.name)}</span><span class="muted">sedang menyusun tendangan…</span>`;
     } else if (M.phase === 'roll') info = '<span class="muted">Bola bergulir…</span>';
@@ -1278,8 +1286,8 @@
       return s;
     };
     $('#pens-box').innerHTML = `<div class="pens"><h2>Adu penalti</h2>
-      <div class="pen-row">${badge(ui.kits[0], M.teams[0].short, 26)}<span class="pn">${esc(M.teams[0].name)}</span><span class="pen-dots">${dots(0)}</span><b>${pens.score[0]}</b></div>
-      <div class="pen-row">${badge(ui.kits[1], M.teams[1].short, 26)}<span class="pn">${esc(M.teams[1].name)}</span><span class="pen-dots">${dots(1)}</span><b>${pens.score[1]}</b></div>
+      <div class="pen-row">${badge(ui.kits[0], M.teams[0].short, 26, M.teams[0].logo)}<span class="pn">${esc(M.teams[0].name)}</span><span class="pen-dots">${dots(0)}</span><b>${pens.score[0]}</b></div>
+      <div class="pen-row">${badge(ui.kits[1], M.teams[1].short, 26, M.teams[1].logo)}<span class="pn">${esc(M.teams[1].name)}</span><span class="pen-dots">${dots(1)}</span><b>${pens.score[1]}</b></div>
       <p class="pen-msg">${pens.msg}</p>
       <p class="pen-prompt">${prompt}</p>
       ${zones ? `<div class="pen-goal">${['Kiri', 'Tengah', 'Kanan'].map((z, i) => `<button data-act="pen-pick" data-z="${i}">${z}</button>`).join('')}</div>` : ''}</div>`;
@@ -1349,9 +1357,9 @@
 
   function resultBody(res, scorersHtml, teams) {
     return `<div class="res">
-        <div class="res-team">${badge(teams[0].colors, teams[0].short, 56)}<b>${esc(teams[0].name)}</b></div>
+        <div class="res-team">${badge(teams[0].colors, teams[0].short, 56, teams[0].logo)}<b>${esc(teams[0].name)}</b></div>
         <div class="res-score">${res.hg}–${res.ag}</div>
-        <div class="res-team">${badge(teams[1].colors, teams[1].short, 56)}<b>${esc(teams[1].name)}</b></div>
+        <div class="res-team">${badge(teams[1].colors, teams[1].short, 56, teams[1].logo)}<b>${esc(teams[1].name)}</b></div>
       </div>
       ${res.ph != null ? `<p class="center muted">Adu penalti ${res.ph}–${res.pa}</p>` : ''}
       <div class="scorers"><div>${scorersHtml[0]}</div><div>${scorersHtml[1]}</div></div>`;
@@ -1398,7 +1406,7 @@
         body: `<p class="promo"><span>${esc(prevTier.name)}</span>${I('arrow')}<b>${esc(nt.name)}</b></p>
           <p class="muted">${esc(nt.desc)}</p>
           <div class="kv line"><span>Bonus musim</span><b>${TJ.money(out.bonus)}</b></div>
-          ${out.recruits.length ? `<h3 class="sub-h">Pemain baru bergabung</h3><ul class="list compact">${out.recruits.map((p) => `<li>${posPill(p.pos)}<span>${esc(p.name)}</span><b class="r">OVR ${TJ.ovr(p)}</b></li>`).join('')}</ul>` : ''}
+          ${out.recruits.length ? `<h3 class="sub-h">Pemain baru bergabung</h3><ul class="list compact">${out.recruits.map((p) => `<li>${posPill(p.pos)}${TJ.faceHtml(p, 30)}<span>${esc(p.name)}</span><b class="r">OVR ${TJ.ovr(p)}</b></li>`).join('')}</ul>` : ''}
           ${nt.side !== prevTier.side ? `<p class="note">${I('info')} Format berubah menjadi ${nt.side} lawan ${nt.side}. Periksa susunan di Skuad.</p>` : ''}
           ${nt.national ? `<p class="note">${I('info')} Kamu ditunjuk melatih Timnas Indonesia. Skuadmu kini membela Indonesia.</p>` : ''}`,
         actions: `<button class="btn primary" data-act="close-modal">Lanjut ${I('arrow')}</button>`,
@@ -1512,6 +1520,7 @@
         <div class="field"><span class="label">Cincin posisi di lapangan</span>${group('roleRings', [[true, 'Tampilkan'], [false, 'Sembunyikan']])}</div>
         <div class="field"><span class="label">Tembakan 3D di depan gawang</span>${group('shot3d', [[true, 'Nyala'], [false, 'Mati']])}<small class="muted">Saat mati, tembakan memakai tarik-lepas seperti biasa.</small></div>
         <div class="field"><span class="label">Gangguan lapangan kampung</span>${group('gimmicks', [[true, 'Nyala'], [false, 'Mati']])}<small class="muted">Motor dan mobil lewat, bola nyangkut, bola plastik kempes, dan hujan di jenjang Tetangga, RT, dan RW. Berlaku mulai laga berikutnya.</small></div>
+        ${C ? `<div class="field"><span class="label">Lambang klub</span>${logoPicker(C.team.logo != null ? C.team.logo : -1, 'team-logo', C.team.colors, TJ.shortName(C.team.name))}${TJ.TIERS[C.tierIdx].national ? '<small class="muted">Selama melatih timnas, lambang ini tidak dipakai.</small>' : ''}</div>` : ''}
         ${C ? `<div class="field"><span class="label">Data</span><button class="btn danger sm" data-act="slot-delete" data-slot="${C.slot || 0}">Hapus karier ini (slot ${(C.slot || 0) + 1})</button></div>` : ''}`,
       actions: `<button class="btn primary" data-act="close-modal">Selesai</button>`,
     });
@@ -1528,7 +1537,7 @@
       // Semua slot terisi: pilih karier yang akan ditimpa
       const pick = TJ.listSaves().map((sv, i) => {
         const ut = saveTeam(sv);
-        return `<button class="slot-pick" data-act="new-confirm" data-slot="${i}">${badge(ut.colors, ut.short, 36)}
+        return `<button class="slot-pick" data-act="new-confirm" data-slot="${i}">${badge(ut.colors, ut.short, 36, ut.logo)}
           <span><b>Slot ${i + 1} · ${esc(ut.name)}</b><small class="muted">${esc(saveWhere(sv))}</small></span></button>`;
       }).join('');
       dialog({
@@ -1565,6 +1574,20 @@
       renderHub();
     },
     color: (d) => { newColors[+d.k] = d.c; renderNew(); },
+    logo: (d) => {
+      newLogo = +d.l;
+      if (newLogo >= 0) newColors = [TJ.LOGOS[newLogo][1], TJ.LOGOS[newLogo][2]];
+      renderNew();
+    },
+    'team-logo': (d) => {
+      if (!C) return;
+      C.team.logo = +d.l;
+      const t = TJ.teamById(C.comp, 0);
+      if (t && !TJ.TIERS[C.tierIdx].national) t.logo = C.team.logo;
+      TJ.save(C);
+      renderHub();
+      settingsModal();
+    },
     'start-career': startCareer,
     friendly: friendlyModal,
     'fr-mode': (d) => { friendlyCfg.mode = d.v; $$('#fr-mode .pill').forEach((b) => b.classList.toggle('on', b.dataset.v === d.v)); },

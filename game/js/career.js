@@ -51,7 +51,35 @@
     if (pos === 'KIP') p.kpr = clamp(p.kpr + diff, 3, 99);
     const potAdd = opts.potAdd != null ? opts.potAdd : randInt(r, 3, 25);
     p.pot = clamp(TJ.ovr(p) + potAdd, TJ.ovr(p), 99);
+    // Foto wajah: hanya pemain Indonesia. Diambil dari hash (bukan r) agar urutan acak lain tidak bergeser.
+    p.face = opts.style === 'foreign' ? -1 : TJ.hash(p.name + '|' + p.tnd + '|' + p.akr + '|' + p.ktr) % TJ.FACES;
     return p;
+  };
+
+  // ---------- Foto wajah ----------
+  // game/img/faces.webp berisi 25 wajah pemain Indonesia dalam grid 5x5. p.face = indeks 0..24, -1 = tanpa foto (pemain asing).
+  TJ.FACES = 25;
+  TJ.faceOf = function (p) {
+    if (!p) return -1;
+    if (p.face != null) return p.face;
+    // Simpanan lama tanpa p.face: tebak asal pemain dari nama depan
+    if (TJ.NAMES.foreignFirst.includes(p.name.split(' ')[0])) return -1;
+    return TJ.hash(p.name + '|' + (p.id || 0)) % TJ.FACES;
+  };
+  // Usahakan setiap pemain skuad punya wajah berbeda; pemain di bursa sebisa mungkin tidak kembar dengan skuad.
+  TJ.ensureFaces = function (c) {
+    const used = new Set();
+    const fix = (p, taken) => {
+      let f = TJ.faceOf(p);
+      if (f >= 0 && taken.has(f) && taken.size < TJ.FACES) {
+        while (taken.has(f)) f = (f + 7) % TJ.FACES;
+      }
+      p.face = f;
+      if (f >= 0) taken.add(f);
+    };
+    c.squad.slice().sort((a, b) => a.id - b.id).forEach((p) => fix(p, used));
+    const mkt = new Set(used);
+    (c.market || []).forEach((p) => fix(p, mkt));
   };
 
   TJ.genSquad = function (r, side, target, style) {
@@ -138,7 +166,7 @@
       v: 1,
       seed,
       manager: opts.manager || 'Pelatih',
-      team: { name: opts.teamName || 'Gang Kelinci FC', colors: opts.colors || ['#e53935', '#ffffff'] },
+      team: { name: opts.teamName || 'Gang Kelinci FC', colors: opts.colors || ['#e53935', '#ffffff'], logo: opts.logo != null ? opts.logo : -1 },
       money: 1000000,
       season: 1,
       tierIdx: 0,
@@ -202,17 +230,15 @@
         teams.push({ id: i + 1, name: k[0], short: k[1], colors: [k[3], k[4]], rating, formation: pick(r, forms) });
       });
     } else {
-      teams.push({ id: 0, name: c.team.name, short: shortName(c.team.name), colors: c.team.colors, isUser: true });
+      teams.push({ id: 0, name: c.team.name, short: shortName(c.team.name), colors: c.team.colors, logo: userLogo(c), isUser: true });
       const names = shuffle(r, TJ.TEAM_POOLS[tier.pool].filter((n) => n !== c.team.name)).slice(0, tier.teams - 1);
-      const cols = shuffle(r, TJ.TEAM_COLORS);
+      shuffle(r, TJ.TEAM_COLORS); // dulu untuk warna tim; tetap dipanggil agar urutan acak sesudahnya tidak berubah
       names.forEach((nm, i) => {
         const f = names.length > 1 ? i / (names.length - 1) : 0.5;
         const rating = Math.round(tier.ovr[0] + (tier.ovr[1] - tier.ovr[0]) * f + randInt(r, -1, 1));
-        const c1 = cols[i % cols.length];
-        let c2 = cols[(i + 5) % cols.length];
-        if (c2 === c1) c2 = '#ffffff';
-        teams.push({ id: i + 1, name: nm, short: shortName(nm), colors: [c1, c2], rating, formation: pick(r, forms) });
+        teams.push({ id: i + 1, name: nm, short: shortName(nm), colors: ['#ffffff', '#111111'], rating, formation: pick(r, forms) });
       });
+      TJ.assignLogos(teams);
     }
     const comp = { tierIdx: c.tierIdx, format: tier.format, teams, fixtures: [], phase: 'league', champion: null, nextFid: 1 };
     const add = (round, stage, h, a, group) =>
@@ -242,6 +268,24 @@
       );
     }
     return comp;
+  };
+
+  // Logo klub: indeks TJ.LOGOS, -1 = lambang inisial. Tim pengguna memakai pilihannya sendiri.
+  const userLogo = (c) => (c.team.logo != null ? c.team.logo : -1);
+  // Klub lawan mendapat logo (unik dalam satu kompetisi) dan warna kostum dari logo itu.
+  TJ.assignLogos = function (teams) {
+    const n = TJ.LOGOS.length;
+    const taken = new Set(teams.filter((t) => t.isUser && t.logo >= 0).map((t) => t.logo));
+    // Klub yang punya logo khusus (TJ.TEAM_LOGO) memilih lebih dulu
+    const others = teams.filter((t) => !t.isUser);
+    const fixed = (t) => TJ.TEAM_LOGO[t.name] != null;
+    others.filter(fixed).concat(others.filter((t) => !fixed(t))).forEach((t) => {
+      let l = fixed(t) ? TJ.TEAM_LOGO[t.name] : TJ.hash(t.name) % n;
+      if (taken.size < n) while (taken.has(l)) l = (l + 7) % n;
+      taken.add(l);
+      t.logo = l;
+      t.colors = [TJ.LOGOS[l][1], TJ.LOGOS[l][2]];
+    });
   };
 
   function shortName(n) {
@@ -424,6 +468,7 @@
       out.push(p);
     }
     c.market = out;
+    TJ.ensureFaces(c);
     c.marketSeen = false;
     c.nextPid = Math.max(c.nextPid || 0, ...out.map((p) => p.id + 1));
   };
@@ -517,6 +562,7 @@
         c.squad.push(p);
         result.recruits.push(p);
       }
+      TJ.ensureFaces(c);
     }
     c.money += bonus;
     result.bonus = bonus;
@@ -630,6 +676,11 @@
     try {
       c.slot = slot;
       if (!c.lastLineup) TJ.markLineupBaseline(c);
+      TJ.ensureFaces(c);
+      // Simpanan sebelum ada logo klub
+      const ct = c.comp && c.comp.teams;
+      if (ct && !TJ.TIERS[c.tierIdx].national && ct.some((t) => !t.isUser && t.logo == null)) TJ.assignLogos(ct);
+      if (ct && ct[0] && ct[0].isUser && !TJ.TIERS[c.tierIdx].national) ct[0].logo = userLogo(c);
       nextPid = 1;
       TJ.setNextPid(Math.max(c.nextPid || 1, ...c.squad.map((p) => p.id + 1), ...(c.market || []).map((p) => p.id + 1)));
       return c;
