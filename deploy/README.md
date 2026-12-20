@@ -3,7 +3,7 @@
 Ringkasnya: taruh folder proyek di VPS, jalankan sekali dengan pm2, pasang nginx. Untuk update berikutnya, ganti file proyek lalu jalankan **`pm2 restart tangga-juara`**.
 
 ```
-internet ─► nginx :80/:443 (HTTPS, gzip, cache) ─► pm2 "tangga-juara" 127.0.0.1:3000 ─► dist/
+internet ─► nginx :80/:443 (HTTPS, gzip, cache) ─► pm2 "tangga-juara" 127.0.0.1:3006 ─► dist/
 ```
 
 - **pm2** menjalankan [`scripts/serve.mjs`](../scripts/serve.mjs) (lewat [`ecosystem.config.js`](../ecosystem.config.js)). Setiap kali start atau restart, skrip ini:
@@ -33,7 +33,7 @@ node -v
 npm install -g pm2
 ```
 
-Firewall: buka hanya SSH dan web. Port 3000 **tidak** perlu dibuka.
+Firewall: buka hanya SSH dan web. Port 3006 **tidak** perlu dibuka.
 
 ```bash
 ufw allow OpenSSH
@@ -74,7 +74,7 @@ pm2 logs tangga-juara        # tunggu "Build selesai … versi baru sudah online
 Start pertama memasang dependensi dan mem-build, jadi butuh 1 sampai 3 menit. Setelah itu:
 
 ```bash
-curl -sI http://127.0.0.1:3000/ | head -1   # HTTP/1.1 200 OK
+curl -sI http://127.0.0.1:3006/ | head -1   # HTTP/1.1 200 OK
 ```
 
 Supaya pm2 menyala lagi otomatis setelah VPS reboot:
