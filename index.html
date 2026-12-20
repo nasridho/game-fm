@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0B101B">
+  <title>Tangga Juara</title>
+  <meta name="description" content="Game manajer sepak bola berjenjang: dari antar tetangga, RT, RW, sekolah, Liga 3 sampai Liga 1, Liga Inggris, dan Piala Dunia. Sistem tanding bergiliran ala bola tepuk.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <section id="scr-title" class="screen"></section>
+    <section id="scr-new" class="screen hidden"></section>
+    <section id="scr-hub" class="screen hidden"></section>
+    <section id="scr-vs" class="screen hidden"></section>
+    <section id="scr-match" class="screen hidden"></section>
+  </div>
+
+  <div id="modal" class="modal hidden"><div class="modal-card" id="modal-card"></div></div>
+  <div id="toast-wrap"></div>
+  <div id="tip" class="tip hidden"></div>
+  <div id="drag-ghost" class="hidden"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/career.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/shot3d.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
