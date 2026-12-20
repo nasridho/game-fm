@@ -72,7 +72,45 @@
     const meta = $('meta[name="theme-color"]');
     if (meta) meta.content = t === 'dark' ? '#0B101B' : '#E8ECF2';
     $$('[data-act="theme"]').forEach((b) => { b.innerHTML = I(t === 'dark' ? 'sun' : 'moon'); });
+    notifyChrome();
   }
+
+  // ---------- Jembatan ke aplikasi Expo (Android/iOS) ----------
+  // Memberi tahu aplikasi pembungkus warna area status bar (atas) dan navigasi (bawah)
+  // sesuai layar yang sedang tampil. Di browser biasa fungsi ini tidak melakukan apa-apa.
+  function notifyChrome() {
+    const rn = window.ReactNativeWebView;
+    if (!rn) return;
+    const scr = $$('.screen').find((s) => !s.classList.contains('hidden'));
+    const id = scr ? scr.id : 'scr-title';
+    const light = resolvedTheme() === 'light';
+    const map = {
+      'scr-title': ['#070B14', '#0A1612'],
+      'scr-vs': ['#070B14', '#0B1322'],
+      'scr-match': ['#0D1424', light ? '#FFFFFF' : '#131A29'],
+      'scr-hub': [light ? '#FFFFFF' : '#131A29', '#0A0F1A'],
+      'scr-new': [light ? '#E8ECF2' : '#0B101B', light ? '#E8ECF2' : '#0B101B'],
+    };
+    const [top, bottom] = map[id] || map['scr-title'];
+    const msg = JSON.stringify({ type: 'chrome', top, bottom, bar: top === '#FFFFFF' || top === '#E8ECF2' ? 'dark' : 'light' });
+    if (msg === notifyChrome.last) return;
+    notifyChrome.last = msg;
+    rn.postMessage(msg);
+  }
+
+  // Tombol Back (Android): tutup dialog, mundur satu layar, atau kembalikan false agar aplikasi keluar
+  function handleBack() {
+    const modal = $('#modal');
+    if (!modal.classList.contains('hidden')) { if (!modal.dataset.lock) closeModal(); return true; }
+    if (sq.sel != null) { sq.sel = null; applySelectionUI(); return true; }
+    const vis = (id) => !$('#' + id).classList.contains('hidden');
+    if (vis('scr-match')) { if (M && M.phase !== 'over' && !pens) actions['m-quit'](); return true; }
+    if (vis('scr-vs')) { actions['vs-back'](); return true; }
+    if (vis('scr-new')) { actions.title(); return true; }
+    if (vis('scr-hub')) { if (tab !== 'beranda') actions.tab({ t: 'beranda' }); else actions.title(); return true; }
+    return false;
+  }
+  window.TJ_back = () => handleBack();
   if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (settings.theme === 'auto') applyTheme(); });
   function themeBtn() {
     return `<button class="btn icon ghost" data-act="theme" aria-label="Ganti mode terang atau gelap" data-tip="Mode terang / gelap">${I(resolvedTheme() === 'dark' ? 'sun' : 'moon')}</button>`;
@@ -88,6 +126,7 @@
       el.classList.add('enter');
     }
     hideTip();
+    notifyChrome();
   }
 
   function toast(html, kind) {

@@ -4,9 +4,53 @@ Game manajer sepak bola berjenjang dengan sistem tanding giliran ala bola tepuk 
 
 ## Cara menjalankan
 
-Buka `index.html` di browser. Tidak perlu build atau server. Progres karier tersimpan otomatis di `localStorage` browser.
+Aplikasi ini memakai [Expo](https://docs.expo.dev/) (SDK 58), jadi satu kode yang sama berjalan di **web**, **Android**, dan **iOS**. Game-nya sendiri tetap HTML/CSS/JavaScript biasa di folder `game/`. Expo membungkusnya: di web lewat iframe, di Android/iOS lewat WebView (`react-native-webview`).
 
-Ada 3 slot karier. Menu utama menampilkan ketiganya: lanjutkan, hapus (ikon tempat sampah), atau mulai karier baru di slot kosong. Tombol "Karier baru" memakai slot kosong pertama; kalau semua terisi, kamu diminta memilih karier yang akan ditimpa. Slot 1 memakai kunci simpanan lama (`tanggaJuara.save.v1`), slot 2 dan 3 memakai `tanggaJuara.save.v1.2` dan `.3`, jadi simpanan dari versi sebelumnya tetap muncul di slot 1.
+Butuh Node.js 20 atau lebih baru.
+
+```bash
+npm install          # juga otomatis menjalankan `npm run game`
+npm run web          # buka di browser (http://localhost:8081)
+npm start            # server pengembangan; pindai QR dengan aplikasi Expo Go di HP Android/iOS
+```
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run game` | Gabungkan isi `game/` (HTML, CSS, JS, font) menjadi satu HTML di `src/game-html.js` |
+| `npm run game:watch` | Sama, tetapi otomatis setiap ada file `game/` yang berubah. Jalankan di terminal kedua bersama `npm start` agar perubahan langsung muncul |
+| `npm run web` / `npm run android` / `npm run ios` | Bangun game lalu jalankan Expo untuk platform itu |
+| `npm run build:web` | Build web statis ke folder `dist/`, siap diunggah ke hosting statis mana pun (Netlify, Vercel, GitHub Pages, Firebase Hosting, dan sebagainya) |
+
+`src/game-html.js` adalah file hasil generate, tidak masuk git, dan jangan diedit langsung. Selalu ubah file di `game/`.
+
+Untuk pengembangan cepat tanpa Expo, `game/index.html` masih bisa dibuka langsung di browser.
+
+### Membuat aplikasi Android dan iOS
+
+Pakai [EAS Build](https://docs.expo.dev/build/introduction/). Kamu tidak perlu Android Studio atau Xcode di komputer sendiri.
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build:configure          # membuat eas.json
+npx eas-cli@latest build -p android --profile preview   # APK untuk dicoba langsung di HP
+npx eas-cli@latest build -p android         # AAB untuk Google Play
+npx eas-cli@latest build -p ios             # butuh akun Apple Developer
+```
+
+Saat build pertama, EAS akan menanyakan ID aplikasi (`android.package` dan `ios.bundleIdentifier`, misalnya `com.namakamu.tanggajuara`). ID ini permanen setelah aplikasi terbit di toko, jadi pilih dengan hati-hati. Simpan juga di `app.json`.
+
+### Simpanan
+
+Progres karier tersimpan otomatis di `localStorage`: di browser untuk versi web, di penyimpanan WebView untuk aplikasi Android/iOS. Simpanan antarplatform tidak tersinkron. Simpanan dari versi lama yang dibuka langsung sebagai file (`file://…/index.html`) tidak ikut pindah ke versi Expo, karena browser menganggapnya alamat yang berbeda.
+
+Ada 3 slot karier. Menu utama menampilkan ketiganya: lanjutkan, hapus (ikon tempat sampah), atau mulai karier baru di slot kosong. Tombol "Karier baru" memakai slot kosong pertama; kalau semua terisi, kamu diminta memilih karier yang akan ditimpa. Slot 1 memakai kunci simpanan lama (`tanggaJuara.save.v1`), slot 2 dan 3 memakai `tanggaJuara.save.v1.2` dan `.3`.
+
+### Khusus aplikasi Android/iOS
+
+- Tombol Back Android menutup dialog, kembali ke Beranda, lalu ke menu utama. Di menu utama, Back menutup aplikasi.
+- Warna status bar dan area navigasi sistem mengikuti layar yang sedang tampil (lewat pesan `chrome` dari `game/js/ui.js` ke `App.js`).
+- Font Barlow disertakan di aplikasi (`game/fonts/`, lisensi SIL OFL), jadi tampilan tetap benar tanpa internet.
+- Layar bisa diputar (potret atau lanskap). Lanskap lebih nyaman saat bertanding.
 
 ## Jenjang karier
 
@@ -23,7 +67,7 @@ Antar Tetangga → Liga Antar RT → Turnamen Agustusan Antar RW → Classmeetin
 | Liga 1, Liga Inggris | Liga 10 tim | 11 v 11 | Juara / 2 besar |
 | Piala Dunia | 4 grup + gugur, sebagai pelatih Timnas | 11 v 11 | Juara |
 
-Lapangan Antar Tetangga lebih kecil dari lapangan biasa (720 × 430 dibanding 1000 × 640). Ukurannya diatur lewat properti `pitch` di `js/data.js`.
+Lapangan Antar Tetangga lebih kecil dari lapangan biasa (720 × 430 dibanding 1000 × 640). Ukurannya diatur lewat properti `pitch` di `game/js/data.js`.
 
 ## Tembakan 3D
 
@@ -39,7 +83,7 @@ Begitu pemainmu memegang bola di depan gawang lawan, kamera pindah ke tampilan 3
 
 ## Gangguan lapangan kampung
 
-Tiga jenjang pertama punya gangguan khas (properti `gimmick` di `js/data.js`). Bisa dimatikan di Pengaturan › Gangguan lapangan kampung.
+Tiga jenjang pertama punya gangguan khas (properti `gimmick` di `game/js/data.js`). Bisa dimatikan di Pengaturan › Gangguan lapangan kampung.
 
 | Jenjang | Gangguan |
 |---|---|
@@ -53,7 +97,7 @@ Tiga jenjang pertama punya gangguan khas (properti `gimmick` di `js/data.js`). B
 - Menu utama seperti layar judul game: latar stadion, daftar menu (Lanjutkan karier memuat simpanan terakhir), panel slot simpanan, dan daftar jenjang.
 - Hub memakai sidebar (lambang klub, menu, pelatih) dan header (judul halaman, laga berikutnya, kas, kekuatan, tombol **Lanjut** ke laga berikutnya). Garis tipis di atas header memakai warna klub. Di layar sempit sidebar berubah jadi tab bawah.
 - Beranda berbentuk dashboard: pratinjau laga (lambang, kekuatan, form 5 laga M/S/K), klasemen, target musim, jadwal, dan kotak masuk.
-- Angka atribut berwarna relatif terhadap rentang jenjang saat ini: merah (lemah), kuning, hijau, hijau terang (istimewa). Fungsinya `attrCls` di `js/ui.js`.
+- Angka atribut berwarna relatif terhadap rentang jenjang saat ini: merah (lemah), kuning, hijau, hijau terang (istimewa). Fungsinya `attrCls` di `game/js/ui.js`.
 - Layar pra-laga memakai warna kedua tim. Saat bertanding, scoreboard bergaya siaran TV dengan blok warna tim.
 - Mode gelap (bawaan) dan terang. Ganti lewat tombol bulan/matahari (sidebar hub dan saat bertanding), atau lewat Pengaturan › Tampilan: Ikuti sistem, Terang, atau Gelap. Pilihan tersimpan di browser. Layar judul, pra-laga, sidebar, scoreboard, dan lapangan taktik selalu gelap.
 - Pemain tampil sebagai jersey bernomor dengan warna tim, baik di papan formasi maupun saat bertanding. Saat bertanding, cincin berwarna di bawah jersey menunjukkan posisi (bisa disembunyikan di Pengaturan).
@@ -69,13 +113,27 @@ Tiga jenjang pertama punya gangguan khas (properti `gimmick` di `js/data.js`). B
 
 ## Struktur kode
 
-- `js/data.js`: jenjang, formasi, nama pemain/tim, utilitas acak, format uang
-- `js/career.js`: pemain, skuad, kompetisi (liga/gugur/grup), latihan, bursa, akhir musim, simpan/muat
-- `js/engine.js`: mesin pertandingan (fisika bola, giliran, penguasaan, Power Strike, kiper, penalti, tembakan 3D, gangguan lapangan)
-- `js/ai.js`: AI yang mensimulasikan ratusan kemungkinan tendangan lalu memilih yang terbaik
-- `js/shot3d.js`: tampilan tembakan 3D (proyeksi perspektif di canvas, latar per jenjang, input swipe)
-- `js/render.js`: renderer canvas (warna lapangan per jenjang, lingkungan gang, jersey pemain, bidikan)
-- `js/audio.js`: efek suara sintetis WebAudio
-- `js/icons.js`: ikon SVG, lambang tim (monogram bulat), dan jersey untuk antarmuka
-- `js/ui.js`: semua layar dan alur permainan (menu, hub, skuad interaktif, VS, pertandingan, tema terang/gelap)
-- `css/style.css`: token warna untuk mode terang (`:root`) dan gelap (`:root[data-theme="dark"]`), plus semua komponen
+Aplikasi Expo:
+
+- `App.js`: kerangka aplikasi (area aman layar, warna status bar)
+- `src/GameView.js`: Android/iOS, memuat game di WebView dan menangani tombol Back
+- `src/GameView.web.js`: web, memuat game di iframe
+- `src/game-html.js`: hasil generate `npm run game` (jangan diedit)
+- `scripts/build-game.mjs`: menggabungkan `game/` menjadi satu HTML mandiri (CSS, JS, dan font disisipkan)
+- `app.json`: nama, ikon, splash, orientasi, dan pengaturan web
+- `assets/`: ikon aplikasi, adaptive icon Android, favicon, gambar splash
+
+Game (folder `game/`):
+
+- `game/index.html`: halaman game
+- `game/js/data.js`: jenjang, formasi, nama pemain/tim, utilitas acak, format uang
+- `game/js/career.js`: pemain, skuad, kompetisi (liga/gugur/grup), latihan, bursa, akhir musim, simpan/muat
+- `game/js/engine.js`: mesin pertandingan (fisika bola, giliran, penguasaan, Power Strike, kiper, penalti, tembakan 3D, gangguan lapangan)
+- `game/js/ai.js`: AI yang mensimulasikan ratusan kemungkinan tendangan lalu memilih yang terbaik
+- `game/js/shot3d.js`: tampilan tembakan 3D (proyeksi perspektif di canvas, latar per jenjang, input swipe)
+- `game/js/render.js`: renderer canvas (warna lapangan per jenjang, lingkungan gang, jersey pemain, bidikan)
+- `game/js/audio.js`: efek suara sintetis WebAudio
+- `game/js/icons.js`: ikon SVG, lambang tim (monogram bulat), dan jersey untuk antarmuka
+- `game/js/ui.js`: semua layar dan alur permainan (menu, hub, skuad interaktif, VS, pertandingan, tema terang/gelap), plus jembatan ke aplikasi (`TJ_back`, pesan `chrome`)
+- `game/css/style.css`: token warna untuk mode terang (`:root`) dan gelap (`:root[data-theme="dark"]`), plus semua komponen
+- `game/css/fonts.css` dan `game/fonts/`: font Barlow lokal

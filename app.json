@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Tangga Juara",
+    "slug": "tangga-juara",
+    "version": "1.0.0",
+    "description": "Game manajer sepak bola berjenjang: dari antar tetangga sampai Piala Dunia.",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#070B14",
+    "ios": {
+      "supportsTablet": true,
+      "requireFullScreen": false
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0B101B",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "name": "Tangga Juara",
+      "shortName": "Tangga Juara",
+      "description": "Game manajer sepak bola berjenjang: dari antar tetangga sampai Piala Dunia.",
+      "lang": "id",
+      "themeColor": "#0B101B",
+      "backgroundColor": "#070B14",
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#070B14"
+        }
+      ]
+    ]
+  }
+}
